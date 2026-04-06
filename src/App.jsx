@@ -5,7 +5,7 @@ import FilmList from './Components/FilmList'
 
 function App() {
   const [films, setFilms] = useState(listFilm)
-  
+
   const [form, setForm] = useState({
     name: "",
     pic: "",
@@ -32,27 +32,48 @@ function App() {
       name: form.name,
       pic: form.pic,
       description: form.description,
-      rating: Number(form.rating) 
+      rating: Number(form.rating)
     }
 
     setFilms([newFilm, ...films])
-    
+
     setForm({
       name: "",
       pic: "",
       description: "",
       rating: ""
     })
-    
+  }
+
+  const handleDeleteFilm = (id) => {
+    const updatedFilms = films.filter(function (film) {
+      if (film.id !== id) {
+        return true
+      } else {
+        return false
+      }
+    })
+    setFilms(updatedFilms)
+  }
+
+  const handleUpdateRating = (id, newRating) => {
+    const updatedFilms = films.map(film => {
+      if (film.id === id) {
+        return { ...film, rating: newRating }
+      }
+      return film
+    })
+
+    setFilms(updatedFilms)
   }
 
   return (
     <div>
       <h1>FILM</h1>
-      
+
       <div className="form-container">
         <h2>Добавить фильм</h2>
-        
+
         <input
           type="text"
           name="name"
@@ -60,7 +81,7 @@ function App() {
           value={form.name}
           onChange={handleChange}
         />
-        
+
         <input
           type="text"
           name="pic"
@@ -68,7 +89,7 @@ function App() {
           value={form.pic}
           onChange={handleChange}
         />
-        
+
         <input
           type="text"
           name="description"
@@ -76,7 +97,7 @@ function App() {
           value={form.description}
           onChange={handleChange}
         />
-        
+
         <input
           type="number"
           name="rating"
@@ -86,13 +107,17 @@ function App() {
           value={form.rating}
           onChange={handleChange}
         />
-        
+
         <button onClick={handleAddFilm}>
           Добавить фильм
         </button>
       </div>
-      
-      <FilmList films={films} />
+
+      <FilmList
+        films={films}
+        onDelete={handleDeleteFilm}
+        onUpdateRating={handleUpdateRating}
+      />
     </div>
   )
 }
