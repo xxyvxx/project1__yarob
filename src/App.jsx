@@ -1,124 +1,90 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react' // useState для состояния, useEffect для API
 import './App.css'
-import { films as listFilm } from './data/films'
-import FilmList from './Components/FilmList'
+import NewsList from './Components/NewsList'
+import Favorites from './Components/Favorites'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom' // для маршрутизации
 
 function App() {
-  const [films, setFilms] = useState(listFilm)
+  // Состояние для новостей
+  const [news, setNews] = useState([])
+  // Состояние для загрузки
+  const [loading, setLoading] = useState(true)
+  // Состояние для избранных новостей (Sharing State)
+  const [favorites, setFavorites] = useState([])
 
-  const [form, setForm] = useState({
-    name: "",
-    pic: "",
-    description: "",
-    rating: ""
-  })
-
-  const handleChange = (event) => {
-    const { name, value } = event.target
-    setForm({
-      ...form,
-      [name]: value
-    })
-  }
-
-  const handleAddFilm = () => {
-    if (form.name === "" || form.pic === "" || form.description === "" || form.rating === "") {
-      alert("Заполните все поля!")
-      return
+  useEffect(() => {
+    const fetchNews = async () => {
+      try {
+        const response = await fetch(
+          'https://newsapi.org/v2/top-headlines?country=us&apiKey=ac88a841ef074d05808cc7e565e784cf'
+        )
+        const data = await response.json()
+        
+        // Проверяем, что данные получены успешно
+        if (data.status === 'ok') {
+          setNews(data.articles) // Сохраняем новости в состояние
+        } else {
+          console.error('Ошибка API:', data.message)
+        }
+      } catch (error) {
+        console.error('Ошибка при загрузке новостей:', error)
+      } finally {
+        setLoading(false) // Загрузка завершена
+      }
     }
 
-    const newFilm = {
-      id: films.length + 1,
-      name: form.name,
-      pic: form.pic,
-      description: form.description,
-      rating: Number(form.rating)
+    fetchNews() // Вызываем функцию загрузки
+  }, []) // Пустой массив зависимостей - загружаем один раз при запуске
+
+  // Функция для добавления новости в избранное
+  const addToFavorites = (newsItem) => {
+    // Проверяем, нет ли уже этой новости в избранном
+    if (!favorites.some(fav => fav.url === newsItem.url)) {
+      setFavorites([...favorites, newsItem])
+      alert('Добавлено в избранное!')
+    } else {
+      alert('Эта новость уже в избранном!')
     }
-
-    setFilms([newFilm, ...films])
-
-    setForm({
-      name: "",
-      pic: "",
-      description: "",
-      rating: ""
-    })
   }
 
-  const handleDeleteFilm = (id) => {
-    const updatedFilms = films.filter(function (film) {
-      if (film.id !== id) {
-        return true
-      } else {
-        return false
-      }
-    })
-    setFilms(updatedFilms)
-  }
-
-  const handleUpdateRating = (id, newRating) => {
-    const updatedFilms = films.map(film => {
-      if (film.id === id) {
-        return { ...film, rating: newRating }
-      }
-      return film
-    })
-
-    setFilms(updatedFilms)
+  // Функция для удаления из избранного
+  const removeFromFavorites = (url) => {
+    const updatedFavorites = favorites.filter(news => news.url !== url)
+    setFavorites(updatedFavorites)
   }
 
   return (
-    <div>
-      <h1>FILM</h1>
+    <BrowserRouter> {/* Обёртка для маршрутизации */}
+      <div>
+        <h1>News App</h1>
+        
+        {/* Навигация между страницами */}
+        <nav style={{ marginBottom: '20px' }}>
+          <Link to="/" style={{ marginRight: '15px' }}>Главная</Link>
+          <Link to="/favorites">Избранное ({favorites.length})</Link>
+        </nav>
 
-      <div className="form-container">
-        <h2>Добавить фильм</h2>
-
-        <input
-          type="text"
-          name="name"
-          placeholder="Название фильма"
-          value={form.name}
-          onChange={handleChange}
-        />
-
-        <input
-          type="text"
-          name="pic"
-          placeholder="Ссылка на картинку"
-          value={form.pic}
-          onChange={handleChange}
-        />
-
-        <input
-          type="text"
-          name="description"
-          placeholder="Описание"
-          value={form.description}
-          onChange={handleChange}
-        />
-
-        <input
-          type="number"
-          name="rating"
-          placeholder="Рейтинг (1-5)"
-          min="1"
-          max="5"
-          value={form.rating}
-          onChange={handleChange}
-        />
-
-        <button onClick={handleAddFilm}>
-          Добавить фильм
-        </button>
+        {/* Маршрутизация - разные страницы */}
+        <Routes>
+          {/* Главная страница со всеми новостями */}
+          <Route path="/" element={
+            <NewsList 
+              news={news} 
+              loading={loading} 
+              onAddToFavorites={addToFavorites}
+            />
+          } />
+          
+          {/* Страница с избранным */}
+          <Route path="/favorites" element={
+            <Favorites 
+              favorites={favorites} 
+              onRemoveFromFavorites={removeFromFavorites}
+            />
+          } />
+        </Routes>
       </div>
-
-      <FilmList
-        films={films}
-        onDelete={handleDeleteFilm}
-        onUpdateRating={handleUpdateRating}
-      />
-    </div>
+    </BrowserRouter>
   )
 }
 
